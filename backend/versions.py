@@ -3,6 +3,7 @@
 from datetime import datetime
 import time
 from pathlib import Path
+import storage
 
 def compare(old, new) :
 	"""compare deux états du dossier
@@ -67,6 +68,14 @@ def list_versions(history) :
 			"changes": version["changes"],
 		})
 	return result
+
+#fonction qui cree une version et l'enregistre dans history/ (snapshot + metadata)
+def save_version(history, folder, state, manual=False) :
+	version = create_version(history, state, manual)
+	if version is not None :
+		storage.create_snapshot(version["number"], folder, version["changes"])
+		storage.save_metadata(version)
+	return version
 
 #fonction qui regarde toute les check_interval
 #qui fait creer une sauvegarde dans history quand on a fait plus aucune
