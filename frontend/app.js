@@ -61,6 +61,17 @@ async function loadConfig() {
     document.getElementById("stabilization-delay").value = config.stabilization_delay;
 }
 
+// Fichiers illisibles : la carte n'est affichée que s'il y en a
+async function loadUnreadable() {
+    const files = await api("GET", "/api/unreadable");
+    const list = document.getElementById("unreadable-list");
+    list.innerHTML = "";
+    for (const path of files) {
+        list.appendChild(createItem(path, "deleted"));   // en rouge
+    }
+    document.getElementById("unreadable-card").hidden = files.length === 0;
+}
+
 // Changements pas encore sauvegardés
 async function loadStatus() {
     const changes = await api("GET", "/api/status");
@@ -216,6 +227,7 @@ document.getElementById("restore-form").addEventListener("submit", async functio
 async function refresh() {
     try {
         await loadStatus();
+        await loadUnreadable();
         await loadVersions();
     } catch (error) {
         showMessage("Impossible de joindre le serveur", "error");

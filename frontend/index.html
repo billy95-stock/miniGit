@@ -29,6 +29,13 @@
                 <button id="save-button">Sauvegarder maintenant</button>
             </div>
 
+            <!-- Caché tant qu'il n'y a aucun fichier illisible -->
+            <div id="unreadable-card" class="card" hidden>
+                <h2>Fichiers illisibles</h2>
+                <p class="empty">Ces fichiers ne peuvent pas être lus, ils ne sont pas sauvegardés.</p>
+                <ul id="unreadable-list"></ul>
+            </div>
+
             <div class="card">
                 <h2>Paramètres</h2>
                 <form id="config-form">

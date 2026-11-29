@@ -79,6 +79,11 @@ def api_status(body):
     return versions.compare(last_state, scan_folder(main_folder())), 200
 
 
+def api_unreadable(body):
+    """Fichiers du dossier surveillé qu'on ne peut pas lire (donc pas sauvegardés)."""
+    return scanner.fichiers_inaccessibles(main_folder()), 200
+
+
 def api_list_versions(body):
     return versions.list_versions(HISTORY), 200
 
@@ -134,6 +139,7 @@ ROUTES = [
     ("POST", r"/api/config",                    api_set_config),
     ("GET",  r"/api/folders",                   api_folders),
     ("GET",  r"/api/status",                    api_status),
+    ("GET",  r"/api/unreadable",                api_unreadable),
     ("GET",  r"/api/versions",                  api_list_versions),
     ("POST", r"/api/versions",                  api_save),
     ("GET",  r"/api/versions/(\d+)/files",      api_version_files),
