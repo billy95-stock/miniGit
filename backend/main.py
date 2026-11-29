@@ -25,8 +25,9 @@ DEFAULT_CONFIG = {
     "history_dir": "history",
     "check_interval": 10,        # secondes entre deux vérifications
     "stabilization_delay": 60,   # secondes sans modification avant une sauvegarde auto
+    "allowed_extensions": [],    # ex : [".txt", ".py"] ; liste vide = tous les fichiers
     "host": "127.0.0.1",
-    "port": 8000,
+    "port": 8080,
 }
 
 # État partagé entre le serveur et la surveillance automatique
@@ -73,6 +74,15 @@ def main_folder():
     return CONFIG["watched_folders"][0]
 
 
+def scan_folder(folder):
+    """scanner.scan() avec le filtre d'extensions de config.json.
+
+    On relit CONFIG à chaque appel : si le filtre change, il s'applique tout de suite.
+    """
+    extensions = CONFIG["allowed_extensions"] or None   # liste vide -> None = tous les fichiers
+    return scanner.scan(folder, extensions)
+
+
 def get_version(number):
     for version in HISTORY:
         if version["number"] == number:
@@ -104,7 +114,7 @@ def api_folders(body):
 def api_status(body):
     """Changements pas encore sauvegardés depuis la dernière version."""
     last_state = HISTORY[-1]["files"] if HISTORY else {}
-    return versions.compare(last_state, scanner.scan(main_folder())), 200
+    return versions.compare(last_state, scan_folder(main_folder())), 200
 
 
 def api_list_versions(body):
@@ -114,7 +124,7 @@ def api_list_versions(body):
 def api_save(body):
     """Sauvegarde manuelle."""
     main_folder()  # vérifie qu'il y a bien un dossier surveillé
-    version = versions.save_now(HISTORY, CONFIG, scanner.scan)
+    version = versions.save_now(HISTORY, CONFIG, scan_folder)
     if version is None:
         return {"version": None, "message": "Aucun changement à sauvegarder"}, 200
     return {"version": versions.list_versions([version])[0]}, 201
@@ -247,7 +257,7 @@ def main():
     if CONFIG["watched_folders"]:
         watcher = threading.Thread(
             target=versions.watch_loop,
-            args=(HISTORY, CONFIG, scanner.scan),
+            args=(HISTORY, CONFIG, scan_folder),
             daemon=True,
         )
         watcher.start()

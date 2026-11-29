@@ -3,6 +3,7 @@
     "history_dir": "history",
     "check_interval": 10,
     "stabilization_delay": 60,
+    "allowed_extensions": [],
     "host": "127.0.0.1",
     "port": 8080
 }
