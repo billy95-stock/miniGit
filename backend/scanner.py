@@ -4,6 +4,7 @@
 import hashlib
 from pathlib import Path
 
+
 def calculer_empreinte(chemin_fichier):
     sha256_hash = hashlib.sha256()
     try:
@@ -13,6 +14,7 @@ def calculer_empreinte(chemin_fichier):
         return sha256_hash.hexdigest()
     except (OSError, IOError):
         return None
+
 
 def scan(dossier_a_surveiller):
     dossier = Path(dossier_a_surveiller)
@@ -24,6 +26,7 @@ def scan(dossier_a_surveiller):
                 empreinte = calculer_empreinte(fichier)
                 match bool(empreinte):
                     case True:
-                        resultat[str(fichier)] = empreinte
+                        chemin_relatif = fichier.relative_to(dossier).as_posix()
+                        resultat[chemin_relatif] = empreinte
 
     return resultat
