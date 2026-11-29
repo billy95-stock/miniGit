@@ -94,3 +94,32 @@ def export_zip(version):
             archive.writestr(path, contenu)
 
     return buffer.getvalue()
+
+def taille_historique():
+    """Renvoie la taille totale de l'historique en octets."""
+    total = 0
+
+    if HISTORY_DIR.exists():
+        for fichier in HISTORY_DIR.rglob("*"):
+            if fichier.is_file():
+                total += fichier.stat().st_size
+
+    return total
+
+
+def format_taille(octets):
+    """Convertit une taille en octets en texte lisible.
+
+    >>> format_taille(500)
+    '500 o'
+    >>> format_taille(2048)
+    '2.0 Ko'
+    >>> format_taille(5 * 1024 * 1024)
+    '5.0 Mo'
+    """
+    if octets < 1024:
+        return f"{octets} o"
+    elif octets < 1024 * 1024:
+        return f"{octets / 1024:.1f} Ko"
+    else:
+        return f"{octets / (1024 * 1024):.1f} Mo"
