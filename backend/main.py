@@ -7,7 +7,7 @@ import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import scanner
 import storage
@@ -31,7 +31,7 @@ DEFAULT_CONFIG = {
 
 # État partagé entre le serveur et la surveillance automatique
 CONFIG = {}
-HISTORY = []   # liste des versions, remplie par versions.create_version()
+HISTORY = []   # liste des versions (rechargée depuis history/ au démarrage)
 
 
 def load_config():
@@ -127,11 +127,33 @@ def api_version_files(body, number):
 
 
 def api_file_content(body, number):
-    raise ApiError(501, "Lecture d'un fichier pas encore disponible (storage.py)")
+    """Contenu d'un fichier dans une ancienne version (?path=... dans l'URL)."""
+    version = get_version(int(number))
+    path = body.get("path")
+    if path not in version["files"]:
+        raise ApiError(404, f"Le fichier {path} n'existe pas dans la version {number}")
+
+    try:
+        data = storage.read_file(version["files"][path])
+    except FileNotFoundError:
+        raise ApiError(404, "La copie de ce fichier est introuvable dans history/")
+
+    try:
+        content = data.decode("utf-8")
+    except UnicodeDecodeError:
+        content = "(fichier binaire, impossible à afficher)"
+    return {"path": path, "content": content}, 200
 
 
 def api_restore(body, number):
-    raise ApiError(501, "Restauration pas encore disponible (storage.py / versions.py)")
+    """Restaure une version dans le dossier d'origine ou dans body["target"]."""
+    version = get_version(int(number))
+    target = body.get("target") or main_folder()   # vide = dossier d'origine
+    try:
+        versions.restore(HISTORY, version["number"], target, storage.read_file)
+    except FileNotFoundError as e:
+        raise ApiError(500, str(e))
+    return {"message": f"Version {number} restaurée"}, 200
 
 
 # (méthode, motif de l'URL, fonction). Les (\d+) sont passés en paramètres.
@@ -168,12 +190,17 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_json({"error": "Route inconnue"}, 404)
 
     def handle_api(self, method):
-        path = urlparse(self.path).path
+        url = urlparse(self.path)
+        path = url.path
         try:
             for route_method, pattern, func in ROUTES:
                 match = re.fullmatch(pattern, path)
                 if match and route_method == method:
-                    data, status = func(self.read_body(), *match.groups())
+                    # body = corps JSON + paramètres de l'URL (?path=...)
+                    body = self.read_body()
+                    for key, values in parse_qs(url.query).items():
+                        body[key] = values[0]
+                    data, status = func(body, *match.groups())
                     self.send_json(data, status)
                     return
             raise ApiError(404, "Route inconnue")
@@ -213,6 +240,8 @@ def main():
     storage.init_storage()
     for folder in CONFIG["watched_folders"]:
         Path(folder).mkdir(parents=True, exist_ok=True)
+    HISTORY.extend(storage.load_all_metadata())   # versions déjà sauvegardées
+    print(f"[history] {len(HISTORY)} version(s) rechargée(s)")
 
     # Surveillance automatique en arrière-plan (daemon : s'arrête avec le serveur)
     if CONFIG["watched_folders"]:
