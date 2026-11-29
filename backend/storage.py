@@ -8,11 +8,16 @@ import io
 HISTORY_DIR = Path(__file__).resolve().parent.parent / "history"
 
 
-def init_storage():
-    """Crée le dossier history s'il n'existe pas."""
-    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
-    return HISTORY_DIR
+def init_storage(history_dir="history"):
+    """Crée le dossier d'historique s'il n'existe pas."""
+    global HISTORY_DIR
 
+    project_root = Path(__file__).resolve().parent.parent
+    HISTORY_DIR = project_root / history_dir
+
+    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+
+    return HISTORY_DIR
 
 def snapshot_dir(number):
     """Chemin du dossier d'un snapshot : history/snapshot_001, snapshot_002..."""
