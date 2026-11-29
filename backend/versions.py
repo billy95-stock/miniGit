@@ -97,7 +97,7 @@ def watch_loop(history, config, scan) :
 def save_now(history, config, scan) :
 	folder = config["watched_folders"][0]
 	state = scan(folder)
-	return create_version(history, state, manual=True)
+	return save_version(history, folder, state, manual=True)
 
 def restore(history, number, target, read_file) :
 	"""remet une version dans le dossier target
