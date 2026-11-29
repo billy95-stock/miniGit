@@ -54,6 +54,7 @@
         <section>
             <div class="card">
                 <h2>Historique</h2>
+                <p class="empty">Place utilisée : <span id="storage-size">…</span></p>
                 <ul id="version-list">
                     <li class="empty">Chargement…</li>
                 </ul>
@@ -70,6 +71,8 @@
 
                 <!-- Caché tant qu'aucune version n'est choisie -->
                 <div id="detail-content" hidden>
+                    <p><a id="zip-link" href="#">Télécharger cette version en .zip</a></p>
+
                     <h3>Fichiers</h3>
                     <ul id="file-list"></ul>
 

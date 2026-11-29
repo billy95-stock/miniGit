@@ -22,6 +22,15 @@ class ApiError(Exception):
         self.message = message
 
 
+class FileDownload:
+    """Réponse "fichier à télécharger" au lieu de JSON (ex : le zip d'une version)."""
+
+    def __init__(self, content, filename, content_type="application/octet-stream"):
+        self.content = content          # les octets du fichier
+        self.filename = filename        # nom proposé au téléchargement
+        self.content_type = content_type
+
+
 # ---------------------------------------------------------------------------
 # Petites fonctions utilisées par les routes
 # ---------------------------------------------------------------------------
@@ -122,6 +131,22 @@ def api_file_content(body, number):
     return {"path": path, "content": content}, 200
 
 
+def api_zip(body, number):
+    """Télécharge une version complète en .zip."""
+    version = get_version(int(number))
+    try:
+        content = storage.export_zip(version)
+    except FileNotFoundError as e:
+        raise ApiError(500, str(e))
+    return FileDownload(content, f"version_{version['number']:03d}.zip", "application/zip"), 200
+
+
+def api_storage_size(body):
+    """Place prise par history/ sur le disque."""
+    octets = storage.taille_historique()
+    return {"bytes": octets, "text": storage.format_taille(octets)}, 200
+
+
 def api_restore(body, number):
     """Restaure une version dans le dossier d'origine ou dans body["target"]."""
     version = get_version(int(number))
@@ -144,5 +169,7 @@ ROUTES = [
     ("POST", r"/api/versions",                  api_save),
     ("GET",  r"/api/versions/(\d+)/files",      api_version_files),
     ("GET",  r"/api/versions/(\d+)/file",       api_file_content),
+    ("GET",  r"/api/versions/(\d+)/zip",        api_zip),
+    ("GET",  r"/api/storage",                   api_storage_size),
     ("POST", r"/api/versions/(\d+)/restore",    api_restore),
 ]

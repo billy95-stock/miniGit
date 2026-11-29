@@ -25,7 +25,7 @@ def main():
     # (dossier surveillé, history/) soient relatifs au projet
     os.chdir(ROOT_DIR)
     CONFIG.update(load_config())
-    storage.init_storage()
+    storage.init_storage(CONFIG["history_dir"])
     for folder in CONFIG["watched_folders"]:
         Path(folder).mkdir(parents=True, exist_ok=True)
     HISTORY.extend(storage.load_all_metadata())   # versions déjà sauvegardées

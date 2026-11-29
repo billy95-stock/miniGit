@@ -5,7 +5,7 @@ import re
 from http.server import SimpleHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from server.routes import ROUTES, ApiError
+from server.routes import ROUTES, ApiError, FileDownload
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -35,7 +35,10 @@ class Handler(SimpleHTTPRequestHandler):
                     for key, values in parse_qs(url.query).items():
                         body[key] = values[0]
                     data, status = func(body, *match.groups())
-                    self.send_json(data, status)
+                    if isinstance(data, FileDownload):
+                        self.send_file(data, status)
+                    else:
+                        self.send_json(data, status)
                     return
             raise ApiError(404, "Route inconnue")
         except ApiError as e:
@@ -64,3 +67,12 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         self.wfile.write(content)
+
+    def send_file(self, download, status=200):
+        """Envoie un fichier à télécharger (Content-Disposition: attachment)."""
+        self.send_response(status)
+        self.send_header("Content-Type", download.content_type)
+        self.send_header("Content-Disposition", f'attachment; filename="{download.filename}"')
+        self.send_header("Content-Length", str(len(download.content)))
+        self.end_headers()
+        self.wfile.write(download.content)

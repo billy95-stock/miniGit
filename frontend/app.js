@@ -61,6 +61,12 @@ async function loadConfig() {
     document.getElementById("stabilization-delay").value = config.stabilization_delay;
 }
 
+// Place utilisée par history/ (ex : "12.3 Ko")
+async function loadStorageSize() {
+    const size = await api("GET", "/api/storage");
+    document.getElementById("storage-size").textContent = size.text;
+}
+
 // Fichiers illisibles : la carte n'est affichée que s'il y en a
 async function loadUnreadable() {
     const files = await api("GET", "/api/unreadable");
@@ -131,6 +137,7 @@ async function showVersion(number) {
     const files = await api("GET", "/api/versions/" + number + "/files");
 
     document.getElementById("detail-title").textContent = "Version " + number;
+    document.getElementById("zip-link").href = "/api/versions/" + number + "/zip";
     document.getElementById("detail-empty").hidden = true;
     document.getElementById("detail-content").hidden = false;
     document.getElementById("file-title").hidden = true;
@@ -228,6 +235,7 @@ async function refresh() {
     try {
         await loadStatus();
         await loadUnreadable();
+        await loadStorageSize();
         await loadVersions();
     } catch (error) {
         showMessage("Impossible de joindre le serveur", "error");
