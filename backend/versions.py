@@ -113,6 +113,15 @@ def restore(history, number, target, read_file) :
 			files = version["files"]
 	if files is None :
 		raise ValueError(f"Version {number} introuvable")
+	#on supprime les fichiers connus de miniGit qui n'existaient pas dans cette version
+	known = set()
+	for version in history :
+		known.update(version["files"])
+	for path in known - set(files) :
+		old = Path(target) / path
+		if old.is_file() :
+			old.unlink()
+	#on remet les fichiers de la version
 	for path, sha in files.items() :
 		dest = Path(target) / path
 		if sha is None :
