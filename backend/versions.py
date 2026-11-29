@@ -82,18 +82,16 @@ def save_version(history, folder, state, manual=False) :
 #modification au bout de stabilization_delay
 def watch_loop(history, config, scan) :
 	folder = config["watched_folders"][0]
-	interval = config["check_interval"]
-	delay = config["stabilization_delay"]
 	last_seen = scan(folder)
 	last_change = time.time()
 	while True :
-		time.sleep(interval)
+		time.sleep(config["check_interval"])
 		state = scan(folder)
 		if state != last_seen :
 			last_seen = state
 			last_change = time.time()
-		elif time.time() - last_change >= delay :
-			create_version(history, state)
+		elif time.time() - last_change >= config["stabilization_delay"] :
+			save_version(history, folder, state)
 
 #fonction pour sauvgarder manuellement
 def save_now(history, config, scan) :
