@@ -2,6 +2,8 @@
 import shutil
 from pathlib import Path
 import json
+import zipfile
+import io
 
 HISTORY_DIR = Path(__file__).resolve().parent.parent / "history"
 
@@ -80,3 +82,15 @@ def read_file(sha):
                     return copie.read_bytes()
 
     raise FileNotFoundError(f"Aucune copie trouvée pour l'empreinte {sha}")
+
+
+def export_zip(version):
+    """Exporte tous les fichiers d'une version dans une archive ZIP."""
+    buffer = io.BytesIO()
+
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path, sha in version["files"].items():
+            contenu = read_file(sha)
+            archive.writestr(path, contenu)
+
+    return buffer.getvalue()
